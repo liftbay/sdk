@@ -768,6 +768,26 @@
           "log"
         ]
       },
+      "EarlyBirdStatus": {
+        "type": "object",
+        "properties": {
+          "claimed": {
+            "type": "integer",
+            "description": "Organizations that took the offer"
+          },
+          "spots": {
+            "type": "integer"
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "claimed",
+          "spots",
+          "open"
+        ]
+      },
       "Plan": {
         "type": "object",
         "properties": {
@@ -800,6 +820,21 @@
           },
           "limits": {
             "$ref": "#/components/schemas/PlanLimits"
+          },
+          "offer": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "freeMonths": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "freeMonths"
+            ]
           }
         },
         "required": [
@@ -1564,6 +1599,14 @@
             ],
             "maxLength": 64
           },
+          "fileSignatures": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          },
           "bundles": {
             "type": "object",
             "properties": {
@@ -1822,6 +1865,56 @@
           "contentType"
         ]
       },
+      "RegisterBuiltinInput": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "client": {
+            "type": "string",
+            "enum": [
+              "expo-updates",
+              "hot-updater"
+            ]
+          },
+          "builtinId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$",
+            "description": "expo-updates: the embedded update id (app.manifest). hot-updater: MIN_BUNDLE_ID."
+          },
+          "runtimeVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "expo-updates runtime version, or the app version for hot-updater."
+          },
+          "bundlePath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "description": "SHA-256 of the bundle, uploaded first with POST /updates/files."
+          }
+        },
+        "required": [
+          "platform",
+          "client",
+          "builtinId",
+          "bundlePath",
+          "sha256"
+        ]
+      },
       "NotificationPreferences": {
         "type": "object",
         "properties": {
@@ -1835,6 +1928,52 @@
         "required": [
           "buildSucceeded",
           "buildFailed"
+        ]
+      },
+      "AppVersion": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "buildNumber": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "platform",
+          "buildNumber",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "SetAppVersionInput": {
+        "type": "object",
+        "properties": {
+          "buildNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2100000000,
+            "description": "The current number; the next store build gets one more"
+          }
+        },
+        "required": [
+          "buildNumber"
         ]
       },
       "Build": {
@@ -2876,6 +3015,12 @@
           "cancelAtPeriodEnd": {
             "type": "boolean"
           },
+          "earlyBirdFreeUntil": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "paymentMethod": {
             "type": [
               "object",
@@ -2940,6 +3085,7 @@
           "currentPeriodStart",
           "currentPeriodEnd",
           "cancelAtPeriodEnd",
+          "earlyBirdFreeUntil",
           "paymentMethod",
           "usage",
           "otaBandwidthCapReached",
@@ -5551,6 +5697,113 @@
         }
       }
     },
+    "/v1/runner/builds/{buildId}/version": {
+      "post": {
+        "tags": [
+          "Runner"
+        ],
+        "summary": "Get the build number to write into the native project",
+        "description": "Remote versioning: the project's next (or current) Android versionCode or iOS build number. Recorded on the build.",
+        "security": [
+          {
+            "jobToken": []
+          }
+        ],
+        "x-liftbay-permission": "runner",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "buildId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "localBuildNumber": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "increment": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "increment"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "buildNumber": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "buildNumber"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the API token is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role does not have the required permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; `fields` names the invalid inputs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/runner/builds/{buildId}/logs": {
       "post": {
         "tags": [
@@ -6025,6 +6278,39 @@
         }
       }
     },
+    "/v1/billing/early-bird": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Early-bird offer status",
+        "description": "How many of the early-bird spots are taken, for the website's counter.",
+        "security": [],
+        "x-liftbay-permission": "public",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarlyBirdStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; `fields` names the invalid inputs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/billing/plans": {
       "get": {
         "tags": [
@@ -6097,6 +6383,51 @@
                   },
                   "required": [
                     "received"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; `fields` names the invalid inputs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/github/workflow": {
+      "get": {
+        "tags": [
+          "GitHub"
+        ],
+        "summary": "The current build workflow",
+        "description": "The .github/workflows/liftbay.yml that builds run with today. `liftbay build` offers to update the repo's copy when it differs.",
+        "security": [],
+        "x-liftbay-permission": "public",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "content": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "content"
                   ]
                 }
               }
@@ -6267,7 +6598,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -6361,7 +6692,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -6474,7 +6805,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -6581,7 +6912,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -6686,7 +7017,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -6810,7 +7141,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -6930,7 +7261,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7035,7 +7366,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7155,7 +7486,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7269,7 +7600,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7373,7 +7704,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7480,7 +7811,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7606,7 +7937,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7721,7 +8052,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7846,7 +8177,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -7940,7 +8271,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8053,7 +8384,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8165,7 +8496,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8262,7 +8593,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8368,7 +8699,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8500,7 +8831,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8622,7 +8953,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8758,7 +9089,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -8893,7 +9224,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9033,7 +9364,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9133,7 +9464,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9235,7 +9566,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9322,7 +9653,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9394,6 +9725,134 @@
         }
       }
     },
+    "/v1/orgs/{org}/projects/{project}/updates/builds": {
+      "post": {
+        "tags": [
+          "Updates"
+        ],
+        "summary": "Register an app build's bundle",
+        "description": "For apps built outside Liftbay: registers the JS bundle inside the binary and the id the app reports while running it, so the first update after install can be a patch. Liftbay builds do this on their own. Upload the bundle first with POST /updates/files.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-liftbay-permission": "release.publish",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Organization slug",
+              "example": "acme"
+            },
+            "required": true,
+            "description": "Organization slug",
+            "name": "org",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Project slug",
+              "example": "liftbay"
+            },
+            "required": true,
+            "description": "Project slug",
+            "name": "project",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterBuiltinInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "builtinId": {
+                      "type": "string"
+                    },
+                    "bundleSha256": {
+                      "type": "string"
+                    },
+                    "sizeBytes": {
+                      "type": "number"
+                    },
+                    "client": {
+                      "type": "string"
+                    },
+                    "platform": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "builtinId",
+                    "bundleSha256",
+                    "sizeBytes",
+                    "client",
+                    "platform"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the API token is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role does not have the required permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Bundle not uploaded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org}/projects/{project}/notifications": {
       "get": {
         "tags": [
@@ -9425,7 +9884,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9516,7 +9975,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9541,6 +10000,218 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the API token is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role does not have the required permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; `fields` names the invalid inputs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org}/projects/{project}/app-versions": {
+      "get": {
+        "tags": [
+          "Builds"
+        ],
+        "summary": "Build numbers",
+        "description": "The last Android versionCode and iOS build number Liftbay gave a build. Store builds take the next one.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-liftbay-permission": "build.read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Organization slug",
+              "example": "acme"
+            },
+            "required": true,
+            "description": "Organization slug",
+            "name": "org",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Project slug",
+              "example": "liftbay"
+            },
+            "required": true,
+            "description": "Project slug",
+            "name": "project",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppVersion"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the API token is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role does not have the required permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; `fields` names the invalid inputs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org}/projects/{project}/app-versions/{platform}": {
+      "put": {
+        "tags": [
+          "Builds"
+        ],
+        "summary": "Set a build number",
+        "description": "Sets the current number, e.g. to the highest one Google Play or App Store Connect already has. The next store build gets one more.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "x-liftbay-permission": "build.create",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Organization slug",
+              "example": "acme"
+            },
+            "required": true,
+            "description": "Organization slug",
+            "name": "org",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Project slug",
+              "example": "liftbay"
+            },
+            "required": true,
+            "description": "Project slug",
+            "name": "project",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/Platform"
+            },
+            "required": true,
+            "name": "platform",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAppVersionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppVersion"
+                  }
                 }
               }
             }
@@ -9619,7 +10290,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9739,7 +10410,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9852,7 +10523,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -9956,7 +10627,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10070,7 +10741,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10186,7 +10857,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10304,7 +10975,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10420,7 +11091,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10524,7 +11195,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10639,8 +11310,8 @@
         "tags": [
           "Builds"
         ],
-        "summary": "Get the install link of an ad hoc build",
-        "description": "For a finished `internal` iOS build: a page to open on a registered iPhone, with an Install button and a QR code. Valid 30 days.",
+        "summary": "Get the install link of a build",
+        "description": "For a finished build: a page anyone with the link can open. An ad hoc `.ipa` installs on a registered iPhone from it, an `.apk` downloads and installs on an Android phone, and other artifacts (`.aab`, App Store `.ipa`, simulator app) download. It shows a QR code too. Valid 30 days.",
         "security": [
           {
             "session": []
@@ -10666,7 +11337,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10727,7 +11398,7 @@
             }
           },
           "409": {
-            "description": "Not an installable ad hoc build",
+            "description": "The build hasn't finished, or has nothing to install",
             "content": {
               "application/json": {
                 "schema": {
@@ -10781,7 +11452,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10873,7 +11544,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -10960,7 +11631,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11064,7 +11735,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11170,7 +11841,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11273,7 +11944,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11367,7 +12038,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11471,7 +12142,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11585,7 +12256,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11679,7 +12350,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11788,7 +12459,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11901,7 +12572,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -11996,7 +12667,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -12109,7 +12780,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -12210,7 +12881,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -12302,7 +12973,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -12403,7 +13074,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -15839,7 +16510,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",
@@ -15930,7 +16601,7 @@
             "schema": {
               "type": "string",
               "description": "Project slug",
-              "example": "instasupply"
+              "example": "liftbay"
             },
             "required": true,
             "description": "Project slug",

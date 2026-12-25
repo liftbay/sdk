@@ -1766,6 +1766,92 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/runner/builds/{buildId}/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get the build number to write into the native project
+         * @description Remote versioning: the project's next (or current) Android versionCode or iOS build number. Recorded on the build.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    buildId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        localBuildNumber?: string;
+                        increment: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            buildNumber: string;
+                        };
+                    };
+                };
+                /** @description Not signed in, or the API token is invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Your role does not have the required permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not found, or not visible to you */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Validation failed; `fields` names the invalid inputs */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/runner/builds/{buildId}/logs": {
         parameters: {
             query?: never;
@@ -2115,6 +2201,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/billing/early-bird": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Early-bird offer status
+         * @description How many of the early-bird spots are taken, for the website's counter.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EarlyBirdStatus"];
+                    };
+                };
+                /** @description Validation failed; `fields` names the invalid inputs */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/billing/plans": {
         parameters: {
             query?: never;
@@ -2206,6 +2340,57 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/github/workflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current build workflow
+         * @description The .github/workflows/liftbay.yml that builds run with today. `liftbay build` offers to update the repo's copy when it differs.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            path: string;
+                            content: string;
+                        };
+                    };
+                };
+                /** @description Validation failed; `fields` names the invalid inputs */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4535,6 +4720,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{org}/projects/{project}/updates/builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register an app build's bundle
+         * @description For apps built outside Liftbay: registers the JS bundle inside the binary and the id the app reports while running it, so the first update after install can be a patch. Liftbay builds do this on their own. Upload the bundle first with POST /updates/files.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Organization slug */
+                    org: string;
+                    /** @description Project slug */
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegisterBuiltinInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            builtinId: string;
+                            bundleSha256: string;
+                            sizeBytes: number;
+                            client: string;
+                            platform: string;
+                        };
+                    };
+                };
+                /** @description Not signed in, or the API token is invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Your role does not have the required permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not found, or not visible to you */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Bundle not uploaded */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{org}/projects/{project}/notifications": {
         parameters: {
             query?: never;
@@ -4630,6 +4905,171 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["NotificationPreferences"];
+                    };
+                };
+                /** @description Not signed in, or the API token is invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Your role does not have the required permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not found, or not visible to you */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Validation failed; `fields` names the invalid inputs */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org}/projects/{project}/app-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Build numbers
+         * @description The last Android versionCode and iOS build number Liftbay gave a build. Store builds take the next one.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Organization slug */
+                    org: string;
+                    /** @description Project slug */
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppVersion"][];
+                    };
+                };
+                /** @description Not signed in, or the API token is invalid */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Your role does not have the required permission */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not found, or not visible to you */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Validation failed; `fields` names the invalid inputs */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{org}/projects/{project}/app-versions/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a build number
+         * @description Sets the current number, e.g. to the highest one Google Play or App Store Connect already has. The next store build gets one more.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Organization slug */
+                    org: string;
+                    /** @description Project slug */
+                    project: string;
+                    platform: components["schemas"]["Platform"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetAppVersionInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AppVersion"][];
                     };
                 };
                 /** @description Not signed in, or the API token is invalid */
@@ -5425,8 +5865,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Get the install link of an ad hoc build
-         * @description For a finished `internal` iOS build: a page to open on a registered iPhone, with an Install button and a QR code. Valid 30 days.
+         * Get the install link of a build
+         * @description For a finished build: a page anyone with the link can open. An ad hoc `.ipa` installs on a registered iPhone from it, an `.apk` downloads and installs on an Android phone, and other artifacts (`.aab`, App Store `.ipa`, simulator app) download. It shows a QR code too. Valid 30 days.
          */
         post: {
             parameters: {
@@ -5480,7 +5920,7 @@ export interface paths {
                         "application/json": components["schemas"]["ApiError"];
                     };
                 };
-                /** @description Not an installable ad hoc build */
+                /** @description The build hasn't finished, or has nothing to install */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -10075,6 +10515,12 @@ export interface components {
         BuildStatus: "queued" | "preparing" | "running" | "uploading" | "succeeded" | "failed" | "cancelled";
         /** @enum {string} */
         ArtifactKind: "ipa" | "aab" | "apk" | "app" | "dsym" | "mapping" | "log";
+        EarlyBirdStatus: {
+            /** @description Organizations that took the offer */
+            claimed: number;
+            spots: number;
+            open: boolean;
+        };
         Plan: {
             id: components["schemas"]["PlanId"];
             name: string;
@@ -10085,6 +10531,10 @@ export interface components {
             description: string;
             features: string[];
             limits: components["schemas"]["PlanLimits"];
+            offer?: {
+                name: string;
+                freeMonths: number;
+            };
         };
         /** @enum {string} */
         PlanId: "free" | "indie" | "team";
@@ -10264,6 +10714,9 @@ export interface components {
             } | null;
             gitRef?: string | null;
             commit?: string | null;
+            fileSignatures?: {
+                [key: string]: string;
+            };
             bundles: {
                 ios?: components["schemas"]["BundleInput"];
                 android?: components["schemas"]["BundleInput"];
@@ -10326,9 +10779,32 @@ export interface components {
             sizeBytes: number;
             contentType: string;
         };
+        RegisterBuiltinInput: {
+            /** @enum {string} */
+            platform: "ios" | "android";
+            /** @enum {string} */
+            client: "expo-updates" | "hot-updater";
+            /** @description expo-updates: the embedded update id (app.manifest). hot-updater: MIN_BUNDLE_ID. */
+            builtinId: string;
+            /** @description expo-updates runtime version, or the app version for hot-updater. */
+            runtimeVersion?: string | null;
+            bundlePath: string;
+            /** @description SHA-256 of the bundle, uploaded first with POST /updates/files. */
+            sha256: string;
+        };
         NotificationPreferences: {
             buildSucceeded: boolean;
             buildFailed: boolean;
+        };
+        AppVersion: {
+            platform: components["schemas"]["Platform"];
+            buildNumber: number | null;
+            updatedAt: string | null;
+            updatedBy: string | null;
+        };
+        SetAppVersionInput: {
+            /** @description The current number; the next store build gets one more */
+            buildNumber: number;
         };
         Build: {
             id: string;
@@ -10565,6 +11041,7 @@ export interface components {
             currentPeriodStart: string;
             currentPeriodEnd: string | null;
             cancelAtPeriodEnd: boolean;
+            earlyBirdFreeUntil: string | null;
             paymentMethod: {
                 brand: string;
                 last4: string;
